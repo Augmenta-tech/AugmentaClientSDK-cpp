@@ -24,10 +24,19 @@ namespace Augmenta
         {
             enum class AxisMode
             {
+                // Legacy, pre v3 options
                 ZUpRightHanded,
                 ZUpLeftHanded,
                 YUpRightHanded,
                 YUpLeftHanded,
+
+                // V3 options
+                XRightYForwardZUp,
+                XRightYBackwardZUp,
+                XRightYUpZBackward,
+                XRightYUpZForward,
+                XForwardYRightZUp,
+                XLeftYUpZForward,
             };
 
             enum class OriginMode

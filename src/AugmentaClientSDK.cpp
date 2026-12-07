@@ -16,6 +16,13 @@ namespace
 		{Augmenta::ProtocolOptions::AxisTransform::AxisMode::ZUpLeftHanded, "z_up_left"},
 		{Augmenta::ProtocolOptions::AxisTransform::AxisMode::YUpRightHanded, "y_up_right"},
 		{Augmenta::ProtocolOptions::AxisTransform::AxisMode::YUpLeftHanded, "y_up_left"},
+
+		{Augmenta::ProtocolOptions::AxisTransform::AxisMode::XRightYForwardZUp, "right_forward_up"},
+		{Augmenta::ProtocolOptions::AxisTransform::AxisMode::XRightYBackwardZUp, "right_backward_up"},
+		{Augmenta::ProtocolOptions::AxisTransform::AxisMode::XRightYUpZBackward, "right_up_backward"},
+		{Augmenta::ProtocolOptions::AxisTransform::AxisMode::XRightYUpZForward, "right_up_forward"},
+		{Augmenta::ProtocolOptions::AxisTransform::AxisMode::XForwardYRightZUp, "forward_right_up"},
+		{Augmenta::ProtocolOptions::AxisTransform::AxisMode::XLeftYUpZForward, "left_up_forward"},
 	};
 
 	const std::unordered_map<Augmenta::ProtocolOptions::AxisTransform::OriginMode, std::string> originModeNames = {
