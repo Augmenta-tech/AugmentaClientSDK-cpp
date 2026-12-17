@@ -483,6 +483,7 @@ namespace Augmenta
 			}
 
 			outMessage.serverProtocolVersion = messageJson.value("version", 2);
+			outMessage.serverSoftwareVersion = Version(messageJson.value("augmenta-version", ""));
 
 			auto setupIt = messageJson.find("setup");
 			if (setupIt != messageJson.end())

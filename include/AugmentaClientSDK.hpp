@@ -8,9 +8,166 @@
 #include <variant>
 #include <cassert>
 #include <cstring>
+#include <regex>
+#include <string_view>
 
 namespace Augmenta
 {
+    class Version
+    {
+    public:
+        Version() = default;
+        Version(std::string_view version)
+        {
+            if (version.empty())
+            {
+                return;
+            }
+
+            static const std::regex versionPattern(R"([0-9]+\.[0-9]+\.[0-9]+(?:[A-Za-z](?:[A-Za-z0-9_-]*[A-Za-z])?[0-9]+)?)");
+            if (!std::regex_match(version.begin(), version.end(), versionPattern))
+            {
+                return;
+            }
+
+            constexpr std::string_view letters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+            const auto majorEnd = version.find('.');
+            const auto minorEnd = version.find('.', majorEnd + 1);
+            const auto channelStart = version.find_first_of(letters, minorEnd + 1);
+            const auto patchEnd = channelStart == std::string_view::npos ? version.size() : channelStart;
+
+            major = std::stoi(std::string(version.substr(0, majorEnd)));
+            minor = std::stoi(std::string(version.substr(majorEnd + 1, minorEnd - majorEnd - 1)));
+            patch = std::stoi(std::string(version.substr(minorEnd + 1, patchEnd - minorEnd - 1)));
+
+            if (channelStart != std::string_view::npos)
+            {
+                const auto channelEnd = version.find_last_of(letters) + 1;
+                channelName = version.substr(channelStart, channelEnd - channelStart);
+                channelVersion = std::stoi(std::string(version.substr(channelEnd, version.size())));
+            }
+        }
+
+        int getMajor() const { return major; }
+        int getMinor() const { return minor; }
+        int getPatch() const { return patch; }
+        const std::string& getChannel() const { return channelName; }
+        int getChannelVersion() const { return channelVersion; }
+
+        bool isBeta() const { return channelName == "b"; }
+        bool isRelease() const { return channelName.empty(); }
+        bool isCustom() const { return !isBeta() && !isRelease(); }
+
+        bool isValid() const { return major != -1; }
+
+        std::string toString() const
+        {
+            auto version = std::to_string(major) + "." + std::to_string(minor) + "." + std::to_string(patch);
+            if (!isRelease())
+            {
+                version += channelName + std::to_string(channelVersion);
+            }
+
+            return version;
+        }
+
+        bool operator==(const Version& other) const
+        {
+            return major == other.major && minor == other.minor && patch == other.patch && channelName == other.channelName && channelVersion == other.channelVersion;
+        }
+
+        bool operator>(const Version& other) const
+        {
+            if (major > other.major)
+            {
+                return true;
+            } 
+            else if (major < other.major)
+            {
+                return false;
+            }
+
+            if (minor > other.minor)
+            {
+                return true;
+            } 
+            else if (minor < other.minor)
+            {
+                return false;
+            }
+
+            if (patch > other.patch)
+            {
+                return true;
+            } 
+            else if (patch < other.patch)
+            {
+                return false;
+            }
+
+            // Equivalent major.minor.patch
+            if (isRelease())
+            {
+                if (other.isBeta())
+                {
+                    return true;
+                }
+                else if (other.isCustom())
+                {
+                    return false;
+                }
+                else if (other.isRelease())
+                {
+                    return false;
+                }
+            }
+            else if (isBeta())
+            {
+                if (other.isRelease())
+                {
+                    return false;
+                }
+                else if (other.isCustom())
+                {
+                    return false;
+                }
+                else if (other.isBeta())
+                {
+                    return channelVersion > other.channelVersion;
+                }
+            }
+            else if (isCustom())
+            {
+                if (other.isCustom())
+                {
+                    if (channelName != other.channelName)
+                    {
+                        return false;
+                    }
+
+                    return channelVersion > other.channelVersion;
+                }
+
+                return false;
+            }
+
+            return false;
+        }
+
+        bool operator<(const Version& other) const { return other > *this; }
+        bool operator!=(const Version& other) const { return !(*this == other); }
+        bool operator<=(const Version& other) const { return *this == other || *this < other; }
+        bool operator>=(const Version& other) const { return other <= *this; }
+   
+    private:
+        int major = -1;
+        int minor = -1;
+        int patch = -1;
+        std::string channelName;
+        int channelVersion = -1;
+    };
+
     struct ProtocolOptions
     {
         enum class RotationMode
@@ -645,6 +802,7 @@ namespace Augmenta
         Status getStatus() const { return status; }
         const std::string &getErrorMessage() const { return errorMessage; }
         int getServerProtocolVersion() const { return serverProtocolVersion; }
+        const Version& getServerSoftwareVersion() const { return serverSoftwareVersion; } 
         const Container &getRootObject() const { return rootObject; }
 
     private:
@@ -654,6 +812,7 @@ namespace Augmenta
         Status status = Status::Unknown;
         std::string errorMessage;
         int serverProtocolVersion = 2;
+        Version serverSoftwareVersion;
     };
 
     class Client
